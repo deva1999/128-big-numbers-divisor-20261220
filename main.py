@@ -1,11 +1,8 @@
-"""Sum of divisors sigma(X) for up to 128 integers below 2^62.
-
-Small factors are stripped by trial division, primality is decided by a
-deterministic Miller-Rabin test for 64-bit integers, and what remains is
-split with Pollard's rho (Brent cycle search, fresh constants on failure).
-"""
+"""Sigma(X) for up to 128 integers below 2^62: primorial gcd strips
+small factors, deterministic Miller-Rabin decides primality, Pollard-Brent
+splits the rest (fresh constants when a polynomial cycles)."""
 import os
-from math import gcd, isqrt
+from math import gcd, isqrt, prod
 
 
 def small_primes(limit=1000):
@@ -18,6 +15,7 @@ def small_primes(limit=1000):
 
 
 PRIMES = small_primes()
+PRIMORIAL = prod(PRIMES)
 
 
 def is_prime(n):
@@ -31,7 +29,10 @@ def is_prime(n):
     while d % 2 == 0:
         d //= 2
         s += 1
-    for a in (2, 325, 9375, 28178, 450775, 9780504, 1795265022):
+    # Bases 2, 7, 61 decide n < 2^32; the seven below decide n < 2^64.
+    bases = (2, 7, 61) if n < 1 << 32 else (
+        2, 325, 9375, 28178, 450775, 9780504, 1795265022)
+    for a in bases:
         if a % n == 0:
             continue
         x = pow(a, d, n)
@@ -60,11 +61,11 @@ def pollard(n):
             k = 0
             while k < r and g == 1:
                 ys = y
-                for _ in range(min(128, r - k)):
+                for _ in range(min(256, r - k)):
                     y = (y * y + c) % n
                     q = q * abs(x - y) % n
                 g = gcd(q, n)
-                k += 128
+                k += 256
             r *= 2
         if g == n:  # batch overshot: replay it one step at a time
             g = 1
@@ -96,14 +97,19 @@ def factor(n, counts):
 def sigma(n):
     counts = {}
     rest = n
-    for p in PRIMES:
-        if p * p > rest:
-            break
-        while rest % p == 0:
-            counts[p] = counts.get(p, 0) + 1
-            rest //= p
-        if rest == 1:
-            break
+    # One gcd against the primorial names every small prime factor at
+    # once; only those primes are then divided out, with exponents.
+    g = gcd(rest, PRIMORIAL)
+    if g > 1:
+        for p in PRIMES:
+            if g % p == 0:
+                while rest % p == 0:
+                    counts[p] = counts.get(p, 0) + 1
+                    rest //= p
+                while g % p == 0:
+                    g //= p
+                if g == 1:
+                    break
     if rest > 1:
         factor(rest, counts)
     total = 1

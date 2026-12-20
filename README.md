@@ -1,9 +1,9 @@
 # 128 Big Numbers Divisor Sum
 
 Sigma (sum of all positive divisors) for up to 128 integers below 2^62,
-in pure Python 3.13 (standard library only). Trial division strips small
-factors, a deterministic Miller-Rabin test decides primality below 2^64,
-and Pollard-Brent splits the rest; sigma follows from the factorisation.
+pure Python 3.13, standard library only. A primorial gcd strips small
+factors, deterministic Miller-Rabin decides primality below 2^64, and
+Pollard-Brent splits the rest.
 
 Run: `python3 -P -s main.py` — reads the one `.in` file in
 `$MAKEFUN_INPUT_DIR` (default `/input`) and writes the matching `.out`
