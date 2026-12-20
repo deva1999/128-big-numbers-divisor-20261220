@@ -8,7 +8,7 @@ import os
 from math import gcd, isqrt
 
 
-def small_primes(limit=100):
+def small_primes(limit=1000):
     sieve = bytearray(b"\x01") * limit
     sieve[:2] = b"\x00\x00"
     for i in range(2, isqrt(limit) + 1):
@@ -60,11 +60,11 @@ def pollard(n):
             k = 0
             while k < r and g == 1:
                 ys = y
-                for _ in range(min(64, r - k)):
+                for _ in range(min(128, r - k)):
                     y = (y * y + c) % n
                     q = q * abs(x - y) % n
                 g = gcd(q, n)
-                k += 64
+                k += 128
             r *= 2
         if g == n:  # batch overshot: replay it one step at a time
             g = 1
@@ -82,12 +82,12 @@ def factor(n, counts):
         m = stack.pop()
         if m == 1:
             continue
-        if is_prime(m):
-            counts[m] = counts.get(m, 0) + 1
-            continue
-        root = isqrt(m)
+        root = isqrt(m)  # exact: squares split without a primality test
         if root * root == m:
             stack += [root, root]
+            continue
+        if is_prime(m):
+            counts[m] = counts.get(m, 0) + 1
             continue
         d = pollard(m)
         stack += [d, m // d]
